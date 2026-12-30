@@ -45,6 +45,7 @@ for (const [name, w, h, extra] of [["wide", 1280, 800, {}], ["phone", 390, 780, 
   await p.waitForSelector(".together", { timeout: 20000 });
   await p.waitForTimeout(1500);
   ok(await p.locator("#both li").count() === ENTRIES.length, `${name}: they make up`);
+  ok(await p.locator("h1").evaluate(h => { const b = h.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && h.textContent.includes("Is Speaking"); }), `${name}: the new title is on the screen`);
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: the end fits too`);
   await shot(3);
   await p.reload(); ok(await p.locator("#both").isVisible(), `${name}: they're still speaking after a reload`);
@@ -74,7 +75,8 @@ for (const whole of [true, false]) for (const first of ["across", "down"]) {
 }
 // With only the give button
 const q = await open(1280, 800, { reducedMotion: "reduce" });
-for (let i = 0; i < 90 && !(await q.locator(".together").count()); i++) { await q.locator("#give").click(); if (await q.locator("#next").isVisible()) await q.locator("#next").click(); }
+for (let i = 0; i < 90 && await q.locator("#give").isVisible(); i++) { await q.locator("#give").click(); if (await q.locator("#next").isVisible()) await q.locator("#next").click(); }
+await q.waitForSelector(".together", { timeout: 20000 }).catch(() => {});
 ok(await q.locator(".together").count() === 1, "it can be finished on given letters alone");
 ok(!errors.length, "no errors " + errors.join(" | "));
 await browser.close();

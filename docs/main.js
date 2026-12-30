@@ -235,20 +235,21 @@ async function finish(quick) {
   $("#buttons").hidden = true;
   const now = $("#now");
   now.replaceChildren();
-  const slow = !quick && !calm.matches;
   // The last word solved gets its reply read before they start talking.
-  if (slow) await wait(1500);
+  if (!quick) await wait(1500);
   for (const l of ENDING) {
     if (mine !== run) return;
     now.append(line(l));
-    if (slow) await wait(1900);
+    if (!quick) await wait(1900);
   }
   if (mine !== run) return;
-  if (slow && document.startViewTransition) {
+  // The title has changed too, so go back up to it.
+  const change = () => { together(); if (!quick) scrollTo(0, 0); };
+  if (!quick && !calm.matches && document.startViewTransition) {
     for (const e of ENTRIES) e.li.style.viewTransitionName = `${e.dir}-${e.n}`;
     $("#middle").style.viewTransitionName = "middle";
-    document.startViewTransition(together);
-  } else together();
+    document.startViewTransition(change);
+  } else change();
 }
 
 function together() {
