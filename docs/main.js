@@ -60,7 +60,13 @@ function label(cell) {
   cell.input.setAttribute("aria-label", parts.join("; "));
 }
 
+// Letters already on the page that the cursor has just jumped over. Someone typing
+// the whole word will type them again, and they shouldn't land in the next gap.
+let passed = [];
+const lettersIn = cells => cells.flatMap(c => [...(c.value || "")]);
+
 function enter(cell) {
+  passed = [];
   if (cell !== here) setSqueeze(false);
   here = cell;
   if (!cell.words[dir]) dir = dir === "across" ? "down" : "across";
@@ -80,11 +86,16 @@ function go(e) {
   here = null;
   cell.input.focus({ preventScroll: innerWidth > 1020 });
   enter(cell);
+  passed = lettersIn(e.cells.slice(0, e.cells.indexOf(cell)));
 }
 
 function step(cell, by) {
   const list = word().cells;
-  for (let i = list.indexOf(cell) + by; list[i]; i += by) if (!list[i].locked) { list[i].input.focus(); return list[i]; }
+  for (let i = list.indexOf(cell) + by; list[i]; i += by) if (!list[i].locked) {
+    list[i].input.focus();
+    if (by > 0) passed = lettersIn(list.slice(list.indexOf(cell) + 1, i));
+    return list[i];
+  }
 }
 
 function put(cell, value) {
@@ -97,11 +108,24 @@ function put(cell, value) {
 function typed(cell, ev) {
   const got = (ev.data || cell.input.value).toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
   if (!got) { put(cell, cell.input.value ? cell.value : ""); after(); return; }
+  let owed = [];
+  if (!squeezing && passed[0] === got) {
+    // If the letter would do for the gap as well, use it there and expect it once more.
+    const [first, ...rest] = passed;
+    if (cell.answer !== got) {
+      passed = rest;
+      put(cell, cell.value || "");
+      cell.input.select();
+      return;
+    }
+    owed = [...rest, first];
+  }
   if (squeezing && cell.value) {
     put(cell, cell.value.slice(0, 1) + got);
     setSqueeze(false);
   } else put(cell, got);
-  if (!after() && !cell.locked) step(cell, 1);
+  after();
+  if (!over && !word().done && step(cell, 1)) passed = [...owed, ...passed];
   if (document.activeElement === cell.input) cell.input.select();
 }
 

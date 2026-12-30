@@ -51,6 +51,24 @@ for (const [name, w, h, extra] of [["wide", 1280, 800, {}], ["phone", 390, 780, 
   await p.locator("#again").click(); await p.waitForTimeout(500);
   ok(await p.locator("#across .solved").count() === 0, `${name}: it rubs out`);
 }
+// Every word typed whole, then again with only the gaps, over whatever is already solved
+for (const whole of [true, false]) for (const first of ["across", "down"]) {
+  const t = await open(1280, 800, { reducedMotion: "reduce" });
+  const bad = [];
+  for (const e of [...ENTRIES].sort((a, b) => (b.dir === first) - (a.dir === first))) {
+    const li = clue(t, e.n, e.dir).locator("xpath=..");
+    const done = () => li.evaluate(x => x.classList.contains("solved"));
+    if (await t.locator(".together").count() || await done()) continue;
+    await clue(t, e.n, e.dir).click();
+    for (const [i, l] of letters(e.word).entries()) {
+      const c = t.locator("#grid > *").nth(e.dir === "across" ? e.r * 9 + e.c + i : (e.r + i) * 9 + e.c).locator("input");
+      if (whole || !(await c.evaluate(x => x.readOnly))) await t.keyboard.type(l[0]);
+    }
+    if (!(await t.locator(".together").count()) && !(await done())) bad.push(e.n + e.dir[0]);
+  }
+  // The two ten-letter words need the squeeze, which is played above.
+  ok(bad.sort().join(" ") === "3d 8a", `${first} first, ${whole ? "whole words" : "gaps only"}: typing solves all but ${bad.join(" ")}`);
+}
 // With only the give button
 const q = await open(1280, 800, { reducedMotion: "reduce" });
 for (let i = 0; i < 90 && !(await q.locator(".together").count()); i++) { await q.locator("#give").click(); if (await q.locator("#next").isVisible()) await q.locator("#next").click(); }
