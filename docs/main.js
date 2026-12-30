@@ -125,7 +125,11 @@ function typed(cell, ev) {
     setSqueeze(false);
   } else put(cell, got);
   after();
-  if (!over && !word().done && step(cell, 1)) passed = [...owed, ...passed];
+  if (!over && !word().done) {
+    const list = word().cells;
+    if (!step(cell, 1)) passed = lettersIn(list.slice(list.indexOf(cell) + 1));
+    passed = [...owed, ...passed];
+  }
   if (document.activeElement === cell.input) cell.input.select();
 }
 

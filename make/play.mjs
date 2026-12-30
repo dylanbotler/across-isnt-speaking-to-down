@@ -64,7 +64,10 @@ for (const whole of [true, false]) for (const first of ["across", "down"]) {
       const c = t.locator("#grid > *").nth(e.dir === "across" ? e.r * 9 + e.c + i : (e.r + i) * 9 + e.c).locator("input");
       if (whole || !(await c.evaluate(x => x.readOnly))) await t.keyboard.type(l[0]);
     }
-    if (!(await t.locator(".together").count()) && !(await done())) bad.push(e.n + e.dir[0]);
+    if (!(await t.locator(".together").count()) && !(await done())) {
+      const hint = (await t.locator("body").innerText()).includes("left over");
+      bad.push(e.n + e.dir[0] + (hint ? "" : " (and no hint)"));
+    }
   }
   // The two ten-letter words need the squeeze, which is played above.
   ok(bad.sort().join(" ") === "3d 8a", `${first} first, ${whole ? "whole words" : "gaps only"}: typing solves all but ${bad.join(" ")}`);
